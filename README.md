@@ -4,6 +4,8 @@ A macOS screensaver: winged toasters and drifting toast crossing a starfield
 right-to-left on a shallow downward diagonal, sized and paced by distance. An homage
 to the After Dark classic.
 
+![Winged toasters and slices of toast flying across a starfield](docs/screenshot.jpg)
+
 Each toaster is a body image plus a pair of wings that are *generated*, not drawn: a
 3D joint rig (shoulder, elbow, wrist, feathers) driven by a model of a bird's wingbeat,
 painted with Core Graphics and baked to a sprite atlas at first use. The toast and the
