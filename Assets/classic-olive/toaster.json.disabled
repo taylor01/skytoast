@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "name": "Classic Olive",
+  "canvas": { "width": 768, "height": 512 },
+  "body": {
+    "src": "body.png",
+    "position": [384, 260],
+    "pivot": [280, 235]
+  },
+  "wings": {
+    "near": {
+      "src": "wing-near.png",
+      "hingeInAsset": [78, 120],
+      "attachToBody": [372, 258],
+      "phase": 0
+    },
+    "far": {
+      "src": "wing-near.png",
+      "hingeInAsset": [78, 120],
+      "attachToBody": [346, 240],
+      "phase": 0.05,
+      "angleOffsetDeg": 26
+    }
+  },
+  "animation": {
+    "durationMs": 900,
+    "wingAnglesDeg": [42, 30, 14, -8, -28, -42, -28, -8, 14, 30, 42, 48],
+    "bobPx": [0, -2, -4, -5, -3, 0, 2, 3, 2, 0, -1, 0],
+    "pitchDeg": [-1.5, -1, 0, 1, 1.5, 1, 0, -1, -1.5, -1, 0, -1.5]
+  },
+  "notes": [
+    "Positions are in the 768x512 authoring canvas, top-left origin.",
+    "Both wings share one shoulder and fan from it, as in the pack's flap reference; they do not splay to opposite ends of the body. wing-far.png is an exact mirror of wing-near.png, so the far wing uses the near asset with a phase offset instead, and the renderer darkens it for depth. wing-far.png is kept for a future design that wants a genuinely two-sided view.",
+    "The shadow layer from the source pack is deliberately omitted: these toasters fly against a starfield, so there is no surface to cast onto. Add a 'shadow' block to switch it back on."
+  ]
+}

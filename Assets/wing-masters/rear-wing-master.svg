@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="384" viewBox="0 0 512 384">
+  <title>Rear Wing Master</title>
+  <desc>Broad cartoon angel wing. Shared pivot 92,292. Geometry and gradients only.</desc>
+  <defs>
+    <linearGradient id="featherTopRear" x1="0.1" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#e8ecef"/>
+      <stop offset="0.58" stop-color="#cdd4da"/>
+      <stop offset="1" stop-color="#8e979f"/>
+    </linearGradient>
+    <linearGradient id="featherUnderRear" x1="0.1" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#98a0a8"/>
+      <stop offset="1" stop-color="#5f676f"/>
+    </linearGradient>
+    <linearGradient id="rootFillRear" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#eef1f4"/>
+      <stop offset="1" stop-color="#969fa7"/>
+    </linearGradient>
+  </defs>
+
+  <g id="wing-master" transform="translate(184 0) scale(-1 1)">
+    <g id="wing-root">
+      <path d="M63.0 311.4 C53.3 279.7,78.4 256.8,109.4 259.6 C140.4 263.8,148.1 290.2,128.8 309.6 C111.4 327.2,84.3 327.9,63.0 311.4 Z" fill="url(#rootFillRear)" stroke="#3a4046" stroke-width="8.0" stroke-linejoin="round"/>
+    </g>
+    <g id="upper-arm">
+      <path d="M100.8 279.7 C127.2 255.0,158.9 237.4,188.8 228.6 C201.1 225.1,202.9 241.0,187.0 246.2 C158.9 256.8,130.7 272.6,113.1 286.7 Z" fill="url(#featherTopRear)" stroke="#3a4046" stroke-width="8.0" stroke-linejoin="round"/>
+    </g>
+    <g id="secondary-underside">
+      <path d="M 136.8 316.4 C 176.5 314.1 207.6 278.1 212.8 255.4 Q 227.7 224.6 194.3 228.4 C 178.6 235.4 142.3 263.9 111.0 278.4 Z" fill="url(#featherUnderRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+      <path d="M 156.3 297.0 C 185.1 323.4 231.6 319.7 250.8 307.2 Q 283.1 295.8 256.9 275.0 C 241.2 268.8 196.4 263.6 164.8 251.9 Z" fill="url(#featherUnderRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+    </g>
+    <g id="secondary-feathers">
+      <path d="M135.0 308.6 C177.2 306.2,210.3 267.9,215.8 243.7 Q231.7 210.9,196.2 215.0 C179.4 222.4,140.8 252.7,107.5 268.2 Z" fill="url(#featherTopRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+      <path d="M155.7 288.0 C186.4 316.0,235.8 312.1,256.3 298.8 Q290.6 286.7,262.7 264.6 C246.0 258.0,198.4 252.4,164.8 240.0 Z" fill="url(#featherTopRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+    </g>
+    <g id="primary-underside">
+      <path d="M 180.9 294.7 C 242.6 289.4 300.5 238.4 314.9 207.6 Q 335.8 172.1 295.9 174.8 C 271.1 187.8 207.9 229.8 154.7 249.7 Z" fill="url(#featherUnderRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+      <path d="M 191.7 287.1 C 249.8 301.7 317.8 271.9 340.1 247.2 Q 370.7 220.1 332.1 210.2 C 305.6 214.6 235.4 234.4 180.8 236.2 Z" fill="url(#featherUnderRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+      <path d="M 202.1 276.8 C 256.2 308.8 334.6 301.5 364.9 284.9 Q 402.7 268.5 368.7 247.3 C 340.4 243.3 263.0 240.3 207.2 225.0 Z" fill="url(#featherUnderRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+    </g>
+    <g id="primary-feathers">
+      <path d="M181.0 282.7 C246.6 277.1,308.2 222.8,323.5 190.0 Q345.7 152.3,303.3 155.2 C276.9 169.0,209.7 213.7,153.1 234.8 Z" fill="url(#featherTopRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+      <path d="M192.4 274.6 C254.3 290.2,326.6 258.4,350.3 232.2 Q382.9 203.3,341.8 192.8 C313.6 197.5,238.9 218.5,180.8 220.5 Z" fill="url(#featherTopRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+      <path d="M203.5 263.7 C261.1 297.7,344.5 289.9,376.7 272.3 Q416.9 254.8,380.7 232.3 C350.6 228.0,268.3 224.8,208.9 208.6 Z" fill="url(#featherTopRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+    </g>
+    <g id="coverts">
+      <path d="M85.0 300.8 C88.5 248.0,134.2 216.3,194.1 211.0 C234.6 207.5,243.4 249.8,204.6 263.8 C158.9 279.7,121.9 292.0,106.1 306.1 C95.5 316.6,81.4 314.9,85.0 300.8 Z" fill="url(#featherTopRear)" stroke="#3a4046" stroke-width="6.0" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

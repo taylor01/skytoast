@@ -1,0 +1,276 @@
+{
+  "schemaVersion": 1,
+  "name": "Tubular Angel",
+  "canvas": {
+    "width": 768,
+    "height": 512
+  },
+  "body": {
+    "src": "../classic-olive/body.png",
+    "position": [
+      384,
+      260
+    ],
+    "pivot": [
+      280,
+      235
+    ]
+  },
+  "wings": {
+    "near": {
+      "poses": {
+        "00_full_up": "foreground-00_full_up.png",
+        "01_up_75": "foreground-01_up_75.png",
+        "02_up_50": "foreground-02_up_50.png",
+        "03_up_25": "foreground-03_up_25.png",
+        "04_neutral": "foreground-04_neutral.png",
+        "05_down_25": "foreground-05_down_25.png",
+        "06_down_50": "foreground-06_down_50.png",
+        "07_down_75": "foreground-07_down_75.png",
+        "08_full_down": "foreground-08_full_down.png"
+      },
+      "hingeInAsset": [
+        79,
+        366
+      ],
+      "attachToBody": [
+        372,
+        258
+      ],
+      "scale": 1.27,
+      "angleOffsetDeg": -6,
+      "poseBlend": 0,
+      "keys": [
+        {
+          "t": 0.0,
+          "pose": "00_full_up",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.0625,
+          "pose": "01_up_75",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.125,
+          "pose": "02_up_50",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.1875,
+          "pose": "03_up_25",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.25,
+          "pose": "04_neutral",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.3125,
+          "pose": "05_down_25",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.375,
+          "pose": "06_down_50",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.4375,
+          "pose": "07_down_75",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.5,
+          "pose": "08_full_down",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.5625,
+          "pose": "07_down_75",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.625,
+          "pose": "06_down_50",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.6875,
+          "pose": "05_down_25",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.75,
+          "pose": "04_neutral",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.8125,
+          "pose": "03_up_25",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.875,
+          "pose": "02_up_50",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.9375,
+          "pose": "01_up_75",
+          "angleDeg": 0
+        }
+      ]
+    },
+    "far": {
+      "poses": {
+        "00_full_up": "rear-00_full_up.png",
+        "01_up_75": "rear-01_up_75.png",
+        "02_up_50": "rear-02_up_50.png",
+        "03_up_25": "rear-03_up_25.png",
+        "04_neutral": "rear-04_neutral.png",
+        "05_down_25": "rear-05_down_25.png",
+        "06_down_50": "rear-06_down_50.png",
+        "07_down_75": "rear-07_down_75.png",
+        "08_full_down": "rear-08_full_down.png"
+      },
+      "hingeInAsset": [
+        60,
+        298
+      ],
+      "attachToBody": [
+        346,
+        242
+      ],
+      "scale": 1.18,
+      "phase": 0.0625,
+      "angleOffsetDeg": 10,
+      "poseBlend": 0,
+      "keys": [
+        {
+          "t": 0.0,
+          "pose": "00_full_up",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.0625,
+          "pose": "01_up_75",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.125,
+          "pose": "02_up_50",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.1875,
+          "pose": "03_up_25",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.25,
+          "pose": "04_neutral",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.3125,
+          "pose": "05_down_25",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.375,
+          "pose": "06_down_50",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.4375,
+          "pose": "07_down_75",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.5,
+          "pose": "08_full_down",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.5625,
+          "pose": "07_down_75",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.625,
+          "pose": "06_down_50",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.6875,
+          "pose": "05_down_25",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.75,
+          "pose": "04_neutral",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.8125,
+          "pose": "03_up_25",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.875,
+          "pose": "02_up_50",
+          "angleDeg": 0
+        },
+        {
+          "t": 0.9375,
+          "pose": "01_up_75",
+          "angleDeg": 0
+        }
+      ]
+    }
+  },
+  "animation": {
+    "durationMs": 880,
+    "wingAnglesDeg": [
+      0
+    ],
+    "bobPx": [
+      0,
+      -2,
+      -4,
+      -5,
+      -3,
+      0,
+      2,
+      3,
+      2,
+      0,
+      -1,
+      0
+    ],
+    "pitchDeg": [
+      -1.5,
+      -1,
+      0,
+      1,
+      1.5,
+      1,
+      0,
+      -1,
+      -1.5,
+      -1,
+      0,
+      -1.5
+    ]
+  },
+  "notes": [
+    "Frame animation over the pack's 9 stages, played 0-8 then back down to 1 and looping \u2014 16 frames at 55ms, an 880ms beat.",
+    "poseBlend 0 gives true frame semantics: each stage holds its whole 55ms slot and cuts to the next. With 9 distinct stages there is nothing to gain from crossfading.",
+    "Rendered from SVG with the viewBox widened by 110 units before rasterising. The stages bake their own rotation, and at the extremes (-58 and +58 degrees) the wing tip swings to y=-67 and y=306 in a 240-tall viewBox \u2014 rendering unpadded clips it along a hard straight edge. The padded renders are then cropped back to one shared content box per set, so the textures stay tight and the hinge does not move between frames.",
+    "hingeInAsset is the pack's pivot (56,170) carried through that padding, scaling and cropping \u2014 do not re-derive it from the pack without redoing those steps.",
+    "The pivot guide is marked display=none in the source, which this SVG renderer ignores, so it is removed by --strip-group pivot. The pack's drop shadow hangs on the wing group itself, so stripping by that marker would delete the whole wing.",
+    "The far wing uses the pack's rear set, drawn for the far side rather than mirrored, offset one frame (1/16) so the pair does not beat in lockstep."
+  ]
+}

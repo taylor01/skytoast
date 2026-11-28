@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "name": "Production Angel",
+  "canvas": {
+    "width": 768,
+    "height": 512
+  },
+  "body": {
+    "src": "../classic-olive/body.png",
+    "position": [
+      384,
+      260
+    ],
+    "pivot": [
+      280,
+      235
+    ]
+  },
+  "wings": {
+    "near": {
+      "rig": {
+        "layers": [
+          {
+            "src": "FlyingToaster.atlas/foreground-secondary-underside.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.32,
+            "compress": 0.14,
+            "alphaPeak": 0.65,
+            "compressX": 0.22
+          },
+          {
+            "src": "FlyingToaster.atlas/foreground-primary-underside.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.55,
+            "compress": 0.2,
+            "compressX": 0.34,
+            "alphaPeak": 0.65
+          },
+          {
+            "src": "FlyingToaster.atlas/foreground-upper-arm.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.1,
+            "compress": 0.0
+          },
+          {
+            "src": "FlyingToaster.atlas/foreground-secondarys.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.32,
+            "compress": 0.14,
+            "compressX": 0.22
+          },
+          {
+            "src": "FlyingToaster.atlas/foreground-primarys.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.55,
+            "compress": 0.2,
+            "compressX": 0.34
+          },
+          {
+            "src": "FlyingToaster.atlas/foreground-root.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.0,
+            "compress": 0.0
+          },
+          {
+            "src": "FlyingToaster.atlas/foreground-coverts.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.08,
+            "compress": 0.0
+          }
+        ],
+        "rootPivot": [
+          92,
+          292
+        ],
+        "assetViewBox": [
+          0,
+          0,
+          512,
+          384
+        ]
+      },
+      "hingeInAsset": [
+        92,
+        292
+      ],
+      "attachToBody": [
+        372,
+        258
+      ],
+      "scale": 0.97,
+      "angleOffsetDeg": -8,
+      "timingOffset": 0.0
+    },
+    "far": {
+      "rig": {
+        "layers": [
+          {
+            "src": "FlyingToaster.atlas/rear-secondary-underside.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.32,
+            "compress": 0.14,
+            "alphaPeak": 0.65,
+            "compressX": 0.22
+          },
+          {
+            "src": "FlyingToaster.atlas/rear-primary-underside.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.55,
+            "compress": 0.2,
+            "compressX": 0.34,
+            "alphaPeak": 0.65
+          },
+          {
+            "src": "FlyingToaster.atlas/rear-upper-arm.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.1,
+            "compress": 0.0
+          },
+          {
+            "src": "FlyingToaster.atlas/rear-secondarys.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.32,
+            "compress": 0.14,
+            "compressX": 0.22
+          },
+          {
+            "src": "FlyingToaster.atlas/rear-primarys.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.55,
+            "compress": 0.2,
+            "compressX": 0.34
+          },
+          {
+            "src": "FlyingToaster.atlas/rear-root.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.0,
+            "compress": 0.0
+          },
+          {
+            "src": "FlyingToaster.atlas/rear-coverts.png",
+            "pivot": [
+              92,
+              292
+            ],
+            "lag": 0.08,
+            "compress": 0.0
+          }
+        ],
+        "rootPivot": [
+          92,
+          292
+        ],
+        "assetViewBox": [
+          0,
+          0,
+          512,
+          384
+        ]
+      },
+      "hingeInAsset": [
+        92,
+        292
+      ],
+      "attachToBody": [
+        334,
+        226
+      ],
+      "scale": 0.93,
+      "angleOffsetDeg": -22,
+      "timingOffset": 0.0
+    }
+  },
+  "flap": {
+    "cycleMs": 850,
+    "topAngleDeg": -42,
+    "bottomAngleDeg": 36,
+    "downstrokeFraction": 0.34,
+    "topHoldFraction": 0.06,
+    "velocityGain": 12,
+    "bobPx": 4,
+    "pitchDeg": 2
+  },
+  "notes": [
+    "Generated from the production handoff's config/wing-rig.json (schemaVersion 2) and the atlas its own pipeline exports. Layer order follows the config's renderOrder, not the group list \u2014 the two differ.",
+    "Lag and compression come straight from the config. The undersides are not listed there, so each tracks its topside counterpart's lag; otherwise the pair would separate mid-stroke.",
+    "Undersides start invisible and fade to undersideAlphaMax on the power stroke, which is what shows the wing turning over.",
+    "One shared pivot for every layer, as the config specifies. The trail comes from lag alone rather than per-layer hinges.",
+    "Re-export with scripts/run_pipeline.sh in the handoff, then copy FlyingToaster.atlas here. Note the exporter names secondary-feathers as 'secondarys' and primary-feathers as 'primarys'.",
+    "Wing scale is derived, not guessed: foreground reach is 392 atlas px from the pivot, so scale = targetPoints / (reach * canvasToPoints). It lands the foreground at about one body width and the rear at 78% of that. Re-derive it whenever the master artwork changes its reach \u2014 carrying the old number over is what made the new wings render as a tuft.",
+    "Rebuilt against the original screenshot rather than from anatomy. Three things were structurally wrong: the two wings sweep OPPOSITE ways (they are the bird's two wings seen in three-quarter view, so the rear master is mirrored about the shared pivot and runs on the same beat with no lag); the wings are small, spanning about 60% of the body and sitting largely over it rather than reaching past it; and they foreshorten hard on the downstroke, folding to a compact tuft rather than sweeping at constant length."
+  ]
+}

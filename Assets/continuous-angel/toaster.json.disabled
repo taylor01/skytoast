@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "name": "Continuous Angel",
+  "canvas": {
+    "width": 768,
+    "height": 512
+  },
+  "body": {
+    "src": "../classic-olive/body.png",
+    "position": [
+      384,
+      260
+    ],
+    "pivot": [
+      280,
+      235
+    ]
+  },
+  "wings": {
+    "near": {
+      "rig": {
+        "layers": [
+          {
+            "src": "fg-base.png",
+            "pivot": [
+              56,
+              170
+            ],
+            "lag": 0.0,
+            "compress": 0.0
+          },
+          {
+            "src": "fg-secondary-feathers.png",
+            "pivot": [
+              70,
+              153
+            ],
+            "lag": 0.45,
+            "compress": 0.05
+          },
+          {
+            "src": "fg-primary-feathers.png",
+            "pivot": [
+              84,
+              150
+            ],
+            "lag": 0.85,
+            "compress": 0.09
+          },
+          {
+            "src": "fg-coverts.png",
+            "pivot": [
+              68,
+              158
+            ],
+            "lag": 0.18,
+            "compress": 0.02
+          }
+        ],
+        "rootPivot": [
+          56,
+          170
+        ],
+        "assetViewBox": [
+          36.5,
+          44.0,
+          222.5,
+          147.5
+        ]
+      },
+      "hingeInAsset": [
+        56,
+        170
+      ],
+      "attachToBody": [
+        372,
+        258
+      ],
+      "scale": 1.25,
+      "angleOffsetDeg": -8,
+      "timingOffset": 0.0
+    },
+    "far": {
+      "rig": {
+        "layers": [
+          {
+            "src": "rear-base.png",
+            "pivot": [
+              56,
+              170
+            ],
+            "lag": 0.0,
+            "compress": 0.0
+          },
+          {
+            "src": "rear-secondary-feathers.png",
+            "pivot": [
+              70,
+              153
+            ],
+            "lag": 0.45,
+            "compress": 0.05
+          },
+          {
+            "src": "rear-primary-feathers.png",
+            "pivot": [
+              84,
+              150
+            ],
+            "lag": 0.85,
+            "compress": 0.09
+          },
+          {
+            "src": "rear-coverts.png",
+            "pivot": [
+              68,
+              158
+            ],
+            "lag": 0.18,
+            "compress": 0.02
+          }
+        ],
+        "rootPivot": [
+          56,
+          170
+        ],
+        "assetViewBox": [
+          37.5,
+          44.0,
+          221.5,
+          140.5
+        ]
+      },
+      "hingeInAsset": [
+        56,
+        170
+      ],
+      "attachToBody": [
+        348,
+        244
+      ],
+      "scale": 1.12,
+      "angleOffsetDeg": 4,
+      "timingOffset": 0.041
+    }
+  },
+  "flap": {
+    "cycleMs": 850,
+    "topAngleDeg": -42,
+    "bottomAngleDeg": 36,
+    "downstrokeFraction": 0.34,
+    "topHoldFraction": 0.06,
+    "velocityGain": 12,
+    "bobPx": 4,
+    "pitchDeg": 2
+  },
+  "notes": [
+    "Continuous rig, per the handoff: nothing is keyframed and no pose is swapped. The root angle is a function of phase, and each feather group trails it by an amount proportional to the root's current angular velocity, so the motion is smooth at any refresh rate.",
+    "SpriteKit cannot transform groups inside a rasterised SVG, so each group is rasterised once by Tools/splitrig.swift and the resulting sprites are transformed instead \u2014 the same transform algebra, with no SVG reparsed or rasterised per frame.",
+    "All layers share one padded frame (assetViewBox). That is what keeps their pivots aligned; cropping them individually would shift the pivots apart and the wing would detach at the root.",
+    "Layer pivots, lag weights and compression come from the handoff's preview.js. Angular velocity is a finite difference on the stroke curve itself, not a frame delta, so dropped frames cannot corrupt it.",
+    "Authored angles change sign on the way in: SVG rotates clockwise about a downward y, SpriteKit anticlockwise about an upward one.",
+    "timingOffset 0.041 of an 850ms cycle is 35ms, the separation the handoff specifies.",
+    "Layers are rendered padded (the wing swings outside its authoring viewBox) and then cropped to one shared content box per wing, which cut each texture from 1120x960 to roughly 445x290 and the design's texture memory by about eight times. assetViewBox records where that crop landed; re-cropping without updating it moves every pivot."
+  ]
+}

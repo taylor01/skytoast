@@ -1,0 +1,307 @@
+{
+  "schemaVersion": 1,
+  "name": "Posed Angel",
+  "canvas": {
+    "width": 768,
+    "height": 512
+  },
+  "body": {
+    "src": "../classic-olive/body.png",
+    "position": [
+      384,
+      260
+    ],
+    "pivot": [
+      280,
+      235
+    ]
+  },
+  "wings": {
+    "near": {
+      "poses": {
+        "up": "wing-up.png",
+        "neutral": "wing-neutral.png",
+        "down": "wing-down.png"
+      },
+      "hingeInAsset": [
+        84,
+        294
+      ],
+      "attachToBody": [
+        372,
+        258
+      ],
+      "scale": 0.62,
+      "angleOffsetDeg": -6,
+      "poseBlend": 0.55,
+      "keys": [
+        {
+          "t": 0.0,
+          "pose": "up",
+          "angleDeg": -55,
+          "squash": 1.0
+        },
+        {
+          "t": 0.05,
+          "pose": "up",
+          "angleDeg": -42,
+          "squash": 1.0
+        },
+        {
+          "t": 0.1,
+          "pose": "up",
+          "angleDeg": -28,
+          "squash": 0.99
+        },
+        {
+          "t": 0.15,
+          "pose": "neutral",
+          "angleDeg": -14,
+          "squash": 0.98
+        },
+        {
+          "t": 0.2,
+          "pose": "neutral",
+          "angleDeg": 0,
+          "squash": 0.97
+        },
+        {
+          "t": 0.25,
+          "pose": "neutral",
+          "angleDeg": 14,
+          "squash": 0.95
+        },
+        {
+          "t": 0.3,
+          "pose": "down",
+          "angleDeg": 28,
+          "squash": 0.93
+        },
+        {
+          "t": 0.35,
+          "pose": "down",
+          "angleDeg": 42,
+          "squash": 0.91
+        },
+        {
+          "t": 0.4,
+          "pose": "down",
+          "angleDeg": 55,
+          "squash": 0.89
+        },
+        {
+          "t": 0.475,
+          "pose": "down",
+          "angleDeg": 42,
+          "squash": 0.91
+        },
+        {
+          "t": 0.55,
+          "pose": "down",
+          "angleDeg": 28,
+          "squash": 0.93
+        },
+        {
+          "t": 0.625,
+          "pose": "neutral",
+          "angleDeg": 14,
+          "squash": 0.95
+        },
+        {
+          "t": 0.7,
+          "pose": "neutral",
+          "angleDeg": 0,
+          "squash": 0.97
+        },
+        {
+          "t": 0.775,
+          "pose": "neutral",
+          "angleDeg": -14,
+          "squash": 0.98
+        },
+        {
+          "t": 0.85,
+          "pose": "up",
+          "angleDeg": -28,
+          "squash": 0.99
+        },
+        {
+          "t": 0.925,
+          "pose": "up",
+          "angleDeg": -42,
+          "squash": 1.0
+        },
+        {
+          "t": 1.0,
+          "pose": "up",
+          "angleDeg": -55,
+          "squash": 1.0
+        }
+      ]
+    },
+    "far": {
+      "poses": {
+        "up": "wing-up.png",
+        "neutral": "wing-neutral.png",
+        "down": "wing-down.png"
+      },
+      "hingeInAsset": [
+        84,
+        294
+      ],
+      "attachToBody": [
+        348,
+        244
+      ],
+      "scale": 0.57,
+      "phase": 0.045,
+      "angleOffsetDeg": 10,
+      "poseBlend": 0.55,
+      "keys": [
+        {
+          "t": 0.0,
+          "pose": "up",
+          "angleDeg": -55,
+          "squash": 1.0
+        },
+        {
+          "t": 0.05,
+          "pose": "up",
+          "angleDeg": -42,
+          "squash": 1.0
+        },
+        {
+          "t": 0.1,
+          "pose": "up",
+          "angleDeg": -28,
+          "squash": 0.99
+        },
+        {
+          "t": 0.15,
+          "pose": "neutral",
+          "angleDeg": -14,
+          "squash": 0.98
+        },
+        {
+          "t": 0.2,
+          "pose": "neutral",
+          "angleDeg": 0,
+          "squash": 0.97
+        },
+        {
+          "t": 0.25,
+          "pose": "neutral",
+          "angleDeg": 14,
+          "squash": 0.95
+        },
+        {
+          "t": 0.3,
+          "pose": "down",
+          "angleDeg": 28,
+          "squash": 0.93
+        },
+        {
+          "t": 0.35,
+          "pose": "down",
+          "angleDeg": 42,
+          "squash": 0.91
+        },
+        {
+          "t": 0.4,
+          "pose": "down",
+          "angleDeg": 55,
+          "squash": 0.89
+        },
+        {
+          "t": 0.475,
+          "pose": "down",
+          "angleDeg": 42,
+          "squash": 0.91
+        },
+        {
+          "t": 0.55,
+          "pose": "down",
+          "angleDeg": 28,
+          "squash": 0.93
+        },
+        {
+          "t": 0.625,
+          "pose": "neutral",
+          "angleDeg": 14,
+          "squash": 0.95
+        },
+        {
+          "t": 0.7,
+          "pose": "neutral",
+          "angleDeg": 0,
+          "squash": 0.97
+        },
+        {
+          "t": 0.775,
+          "pose": "neutral",
+          "angleDeg": -14,
+          "squash": 0.98
+        },
+        {
+          "t": 0.85,
+          "pose": "up",
+          "angleDeg": -28,
+          "squash": 0.99
+        },
+        {
+          "t": 0.925,
+          "pose": "up",
+          "angleDeg": -42,
+          "squash": 1.0
+        },
+        {
+          "t": 1.0,
+          "pose": "up",
+          "angleDeg": -55,
+          "squash": 1.0
+        }
+      ]
+    }
+  },
+  "animation": {
+    "durationMs": 820,
+    "wingAnglesDeg": [
+      0
+    ],
+    "bobPx": [
+      0,
+      -2,
+      -4,
+      -5,
+      -3,
+      0,
+      2,
+      3,
+      2,
+      0,
+      -1,
+      0
+    ],
+    "pitchDeg": [
+      -1.5,
+      -1,
+      0,
+      1,
+      1.5,
+      1,
+      0,
+      -1,
+      -1.5,
+      -1,
+      0,
+      -1.5
+    ]
+  },
+  "notes": [
+    "Two packs combined: the filled three-pose wing art, driven by the nine-stage sweep from the wireframe set.",
+    "The wireframe pack is a rig prototype, not artwork \u2014 every path is fill=none, so at wing size its strokes land near a single point and read as filaments. Thickening them only merges the lines into a blob; line art cannot be weighted into a wing. Its value is the schedule: a -55 to +55 degree sweep with the wing foreshortening from 1.00 to 0.89 as it descends, both of which are reproduced here.",
+    "Downstroke takes 40% of the cycle and the recovery 60%, so it reads as a power stroke rather than a metronome.",
+    "Three shapes across nine angle steps means the crossfades sit at the shape boundaries only, where the poses are most alike, which is where blending is least visible.",
+    "wingAnglesDeg is unused \u2014 each wing follows its own keys \u2014 but bobPx and pitchDeg come from the same block."
+  ]
+}

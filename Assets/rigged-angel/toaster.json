@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "name": "Rigged Angel",
+  "canvas": {
+    "width": 768,
+    "height": 512
+  },
+  "body": {
+    "src": "../classic-olive/body.png",
+    "position": [
+      384,
+      260
+    ],
+    "pivot": [
+      280,
+      235
+    ]
+  },
+  "wings": {
+    "far": {
+      "procedural": {
+        "attachToBody": [
+          360,
+          240
+        ],
+        "scale": 1.0,
+        "phaseOffset": 0.0,
+        "yaw": 1.991,
+        "pitch": 0.52,
+        "upperArm": 58,
+        "forearm": 52,
+        "hand": 65,
+        "dihedralMin": -0.7,
+        "dihedralMax": 0.7,
+        "sweepMin": -0.35,
+        "sweepMax": 0.05,
+        "bodyHalfWidth": 40,
+        "dihedralBias": 0.5,
+        "chordScale": 1.5,
+        "featherWidth": 1.55,
+        "mountRotation": 0.0
+      }
+    },
+    "near": {
+      "procedural": {
+        "attachToBody": [
+          360,
+          240
+        ],
+        "scale": 1.15,
+        "phaseOffset": 0.0,
+        "yaw": 1.991,
+        "pitch": 0.52,
+        "upperArm": 58,
+        "forearm": 52,
+        "hand": 65,
+        "dihedralMin": -0.7,
+        "dihedralMax": 0.7,
+        "sweepMin": -0.35,
+        "sweepMax": 0.05,
+        "bodyHalfWidth": 40,
+        "dihedralBias": 0.5,
+        "chordScale": 1.5,
+        "featherWidth": 1.55,
+        "mountRotation": 0.0
+      }
+    }
+  },
+  "flap": {
+    "cycleMs": 400.0,
+    "topAngleDeg": -42,
+    "bottomAngleDeg": 36,
+    "downstrokeFraction": 0.58,
+    "topHoldFraction": 0.06,
+    "velocityGain": 12,
+    "bobPx": 4,
+    "pitchDeg": 2
+  },
+  "notes": [
+    "Wings are generated from the joint rig (Sources/WingSkeleton.swift) and painted by Sources/WingSkin.swift, not loaded as artwork. The silhouette is whatever the leading edge and the feather tips enclose at that instant, so the fan, the fold and the camber appear in the outline without a sprite to keep in step.",
+    "Iterate with ./wingsheet.sh, never ./preview.sh --artsheet. wingsheet renders WingSkin straight to a PNG through Core Graphics in about a second, at the eight cycle fractions the design sheet uses, so a render can be laid beside the sheet and compared pose for pose.",
+    "The stroke is a travelling wave, not a hinge. The shoulder leads, the forearm and hand follow by a phase lag, the hand twists (a little nose-down under load, a lot nose-up on the recovery), and the wing folds in a Z on the upstroke with the fan closing across the wrist. All of that lives in WingBeat (Sources/WingSkeleton.swift) as smooth periodic functions of one phase; the manifest only sets the stroke's range.",
+    "400ms per beat -- 24/60 of a second. WingAtlas bakes one frame per display refresh for exactly this period, so cycleMs has to be a whole number of sixtieths (20/60 = 333.33, 24/60 = 400, 27/60 = 450) or the frame grid drifts against the refresh grid. This was 620, then 450, then 216.67: the slower values were judged choppy and the beat was sped up to hide it, but the choppiness was never the frame count. It was the edge-on guard pinning the near wing at two poses, the fold curling into a ball in three frames, and frames being picked by truncation from a clock that restarted every beat. With those fixed a slower, heavier beat is the smoother one.",
+    "Wing scale is derived: the chain reaches 324 canvas units, the rig sits inside the body's canvasToPoints of 0.22, and the body is about 123 pt wide. scale = targetPoints / (reach * 0.22). Setting it by eye put the wings in at a quarter size, because the 0.22 is easy to forget.",
+    "Both wings share one attach point between the shoulders; the pair is separated by bodyHalfWidth in body space and then projected, exactly as the wireframe harness does it. Two hand-placed 2D attach points cannot stay consistent with the view as the wing turns.",
+    "Wing planform is deliberately low-aspect (span x0.72, chord x1.50). The default rig is a bird's wing, and no mount angle rescues it -- it foreshortens into a blade because there is little area to foreshorten.",
+    "'mirrored' is no longer a manifest field: which body half faces the eye follows from yaw, and hand-setting it had the two wings swapped -- the wing drawn in front sat at x=+46, which the projection puts AWAY from the eye.",
+    "yaw stays at pi/2 + Isometric.yaw = 1.991 and the quarter turn is the whole point: Isometric.boxSilhouette treats x as the toaster's length and y as its depth, and a wing spans across the depth, so the wing frame sits a quarter turn off the scene's. Setting it to the body's own 0.42 was tried and is wrong -- the span then runs fore-and-aft and the toasters read as slewing sideways through the sky.",
+    "dihedralBias (0.50) plus dihedralMin/Max (-0.70..0.70) put the stroke between about -11 and +69 degrees of elevation, and that range is chosen against the camera, not by eye. The near wing's plane crosses the line of sight at about 32 degrees of elevation. Centring the stroke there means the wing crosses at mid-stroke, where it is moving fastest, and spends a frame or two edge-on instead of a third of the beat; above it the eye sees the warm underside, below it the white upper face, which is the flip that makes a side-on flap read. Do not narrow the stroke or shift it to sit on one side of the crossing -- the wing then lingers edge-on at a reversal, where it is slowest.",
+    "sweepMin/Max (-0.35..0.05) keep the wing trailing: aft at the top of the stroke, nearly square at the bottom. Sweeping back also moves the wing off the camera's azimuth, which is what gives the raised wing any breadth at all."
+  ]
+}
