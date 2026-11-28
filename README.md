@@ -224,3 +224,8 @@ blur; `0` turns it off.
 An original-art homage to Berkeley Systems' After Dark screensaver. It contains none
 of the original's artwork or code. The toaster artwork under `Assets/` was generated
 for this project.
+
+## License
+
+MIT — see `LICENSE`. Use it, change it, share it. The licence covers the code and the
+artwork in this repository. Pull requests are welcome.
