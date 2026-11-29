@@ -152,7 +152,8 @@ final class SkyToastScene: SKScene {
                 toaster.advance(wingTime: local + (base * 60).rounded() / 60,
                                 drift: flyer.drift(at: time))
             } else if let toast = node as? Toast {
-                toast.lift = flyer.popOffset(at: time)
+                toast.lift = flyer.popOffset(at: time) + flyer.tumbleLift(at: time)
+                toast.tumble = flyer.tumbleAngle(at: time)
             }
         }
 

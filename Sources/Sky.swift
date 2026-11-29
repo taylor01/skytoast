@@ -78,6 +78,32 @@ struct Flyer {
     /// Upward kick of a slice that was just thrown out of a slot.
     var pop: CGFloat = 0
     var nextEject: TimeInterval?
+    /// When this slice began its somersault, if it ever has.
+    var tumbleStart: TimeInterval?
+
+    /// One full turn, end over end.
+    static let tumbleDuration: TimeInterval = 1.15
+
+    /// How far through its somersault a slice is, 0...1, or nil when it is flying flat.
+    func tumbleProgress(at time: TimeInterval) -> CGFloat? {
+        guard let tumbleStart else { return nil }
+        let u = (time - tumbleStart) / Flyer.tumbleDuration
+        return u >= 0 && u < 1 ? CGFloat(u) : nil
+    }
+
+    /// The turn itself, in radians. It eases away from flat and back into it, but
+    /// only half-heartedly: a flipped slice spends most of the turn at full rate.
+    func tumbleAngle(at time: TimeInterval) -> CGFloat? {
+        guard let u = tumbleProgress(at: time) else { return nil }
+        let eased = 0.45 * u + 0.55 * u * u * (3 - 2 * u)
+        return 2 * .pi * eased
+    }
+
+    /// The little hop a slice takes to make room for the turn.
+    func tumbleLift(at time: TimeInterval) -> CGFloat {
+        guard let u = tumbleProgress(at: time) else { return 0 }
+        return 12 * sin(.pi * u)
+    }
 
     func position(at time: TimeInterval) -> CGPoint {
         let age = CGFloat(time - birth)
@@ -134,6 +160,13 @@ final class Sky {
     private var nextToaster: TimeInterval = 0
     private var nextToast: TimeInterval = 0
     private var nextScreenCheck: TimeInterval = 0
+    private var nextTumble: TimeInterval = 0
+    /// The parts of `bounds` that can actually be seen: each display, or all of it.
+    private var visibleFrames: [CGRect] = []
+
+    /// Seconds between one somersault ending and the next beginning. Rare on purpose;
+    /// the preview harness shortens it so the flip can be looked at.
+    static var tumbleInterval: ClosedRange<TimeInterval> = 14...40
 
     private static let all = NSHashTable<Sky>.weakObjects()
     private static weak var sharedSky: Sky?
@@ -163,6 +196,7 @@ final class Sky {
         self.maxToasters = maxToasters
         // The original's sky runs roughly two slices of toast per toaster.
         maxToast = max(3, maxToasters * 2)
+        visibleFrames = [bounds]
         if followsScreens { measureScreens() }
         Sky.all.add(self)
     }
@@ -171,11 +205,13 @@ final class Sky {
     func resize(to size: CGSize) {
         guard !followsScreens else { return }
         bounds = CGRect(origin: .zero, size: size)
+        visibleFrames = [bounds]
     }
 
     private func measureScreens() {
         let frames = NSScreen.screens.map(\.frame)
         guard let first = frames.first else { return }
+        visibleFrames = frames
         bounds = frames.dropFirst().reduce(first) { $0.union($1) }
         // Sized by the box round every display, since that is the space being flown
         // through, against the largest single display.
@@ -224,6 +260,7 @@ final class Sky {
         nextToaster = time + .random(in: 0.55...1.25) / density
         nextToast = time + .random(in: 0.4...1.0) / density
         nextScreenCheck = time + 1
+        nextTumble = time + .random(in: Sky.tumbleInterval) / 2
     }
 
     private func step(to time: TimeInterval) {
@@ -239,6 +276,8 @@ final class Sky {
             flyers[index].nextEject = time + .random(in: 4...8)
             eject(from: flyers[index], at: time)
         }
+
+        if time >= nextTumble { startTumble(at: time) }
 
         // Never more than a second of catching up, however far the clock jumped.
         nextToaster = max(nextToaster, time - 1)
@@ -310,6 +349,29 @@ final class Sky {
         slot.x += direction.facing * .random(in: -60...60) * units
         slot.y += 120 * units + toaster.drift(at: time) * scale
         spawnToast(at: slot, depth: toaster.depth, pop: 14 + 22 * toaster.depth.value, time: time)
+    }
+
+    /// Once in a while one slice — only ever one — turns a somersault. It is picked
+    /// from those in plain view with room to finish the turn there, since a flip in
+    /// the gap between two displays is a flip nobody saw.
+    private func startTumble(at time: TimeInterval) {
+        let end = time + Flyer.tumbleDuration
+        let candidates = flyers.indices.filter { index in
+            let flyer = flyers[index]
+            guard case .toast = flyer.kind, time - flyer.birth > 2.5 else { return false }
+            let reach = -(flyer.radius + 30)
+            return visibleFrames.contains { frame in
+                let inner = frame.insetBy(dx: reach, dy: reach)
+                return inner.contains(flyer.position(at: time))
+                    && inner.contains(flyer.position(at: end))
+            }
+        }
+        guard let index = candidates.randomElement() else {
+            nextTumble = time + 2
+            return
+        }
+        flyers[index].tumbleStart = time
+        nextTumble = end + .random(in: Sky.tumbleInterval)
     }
 
     private func takeID() -> Int {

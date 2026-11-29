@@ -26,6 +26,7 @@ to Foundation, AppKit, ScreenSaver and SpriteKit — no SPM, no Xcode project.
 ./preview.sh --artsheet out.png   # the static line-up, to a PNG
 ./preview.sh --from top-left      # fly in from another corner
 ./preview.sh --span 2             # two windows onto one shared sky, like two displays
+./preview.sh --tumble 1           # a toast somersault every second, instead of rarely
 ./preview.sh --span 2 --snapshot out.png   # ...captured side by side, seam marked
 ./wingsheet.sh out.png            # the wing artwork alone — no SpriteKit at all
 ./wingsheet.sh out.png --strip 24 # 24 consecutive frames of the beat, for judging motion
@@ -302,8 +303,12 @@ shows as a shimmer in motion.
 
 **The toast is still procedural** and drawn on the shared axonometric basis
 (`Isometric` in `Texture.swift`) — a square slab whose top face projects to a rhombus.
-It must never spin: all slabs hold the same orientation, and rotating one in screen
-space reads as a glitch. Its top is pale at the rim and scorched in the middle; the
+It must never be rotated as a sprite: all slabs hold the same orientation, and turning
+one in screen space reads as a glitch. The somersault is the one exception and is not a
+sprite rotation: every 14–40 s the `Sky` picks a single slice in plain view (never two
+at once) and `ToastTumble` plays the slab turned end over end in 3D, redrawn on the
+same projection for each of 30 steps of half a turn. The angle is a function of the
+sky's clock like everything else, so two displays agree on it. Its top is pale at the rim and scorched in the middle; the
 inverse (a light inset panel) looks like a biscuit.
 
 `Tools/main.swift`'s art sheet freezes each toaster's actions and can step a design

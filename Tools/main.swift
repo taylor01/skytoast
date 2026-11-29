@@ -11,6 +11,7 @@ import SpriteKit
 //   ./preview.sh --artsheet out.png       -> the static line-up, to a PNG
 //   ./preview.sh --from top-left          -> fly in from another corner
 //   ./preview.sh --span 2                 -> two windows onto one shared sky
+//   ./preview.sh --tumble 1               -> a toast somersault about every second
 //   ./preview.sh --span 2 --snapshot out.png -> ...captured side by side
 //
 // Capture modes never build a window: they go through `renderOffscreen`, which uses
@@ -30,6 +31,9 @@ let wantsArtSheet = CommandLine.arguments.contains("--artsheet")
 let artSheetPath = stringArgument("--artsheet")
 let designFilter = stringArgument("--design")
 let posePath = stringArgument("--wingposes")
+if let every = TimeInterval(stringArgument("--tumble") ?? ""), every >= 0 {
+    Sky.tumbleInterval = every...(every + 0.5)
+}
 let span = max(1, Int(stringArgument("--span") ?? "") ?? 1)
 
 /// `--from top-left` and so on. Without it the saved setting applies.
