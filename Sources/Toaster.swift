@@ -10,7 +10,7 @@ import SpriteKit
 ///
 /// Node structure, outermost first:
 ///
-///     Toaster        <- scene moves this along the flight path; carries depth scale
+///     Toaster        <- scene places this on the flight path; carries depth scale
 ///       driftNode    <- slow drift bob, independent of the wingbeat
 ///         rig        <- authoring canvas scaled to points; carries body pitch
 ///           content  <- offset so the body pivot sits at the rig's origin
@@ -32,17 +32,6 @@ final class Toaster: SKNode {
     private var far: WingRig?
     private var proceduralWings: [ProceduralWing] = []
 
-    /// Called with the scene-space position of the slot when this toaster pops a
-    /// slice. The scene owns toast spawning, since it owns the flight path.
-    var onEject: ((CGPoint) -> Void)?
-
-    /// Where a slice leaves the toaster, in canvas coordinates: just above the lid,
-    /// over the body pivot.
-    private var slotInCanvas: CGPoint {
-        CGPoint(x: design.body.position[0],
-                y: design.canvas.height - design.body.position[1] + 120)
-    }
-
     /// - Parameters:
     ///   - haze: how much distance washes this toaster toward the sky colour; the
     ///     cheap atmospheric-perspective cue that sells depth.
@@ -50,7 +39,10 @@ final class Toaster: SKNode {
     ///     leftward flight passes 1 and only rightward flight mirrors. Mirroring the
     ///     root flips the whole subtree, wing rotations included, so the beat still
     ///     reads correctly either way.
-    init?(design: ToasterDesign, scaleFactor: CGFloat, haze: CGFloat, facing: CGFloat) {
+    ///   - wingPhase: where in the beat this toaster starts, 0..<1. It comes from the
+    ///     `Flyer`, not from a random draw here, so every display's copy agrees.
+    init?(design: ToasterDesign, scaleFactor: CGFloat, haze: CGFloat, facing: CGFloat,
+          wingPhase: Double = 0) {
         self.design = design
 
         guard let bodyTexture = design.texture(design.body.src) else { return nil }
@@ -145,39 +137,59 @@ final class Toaster: SKNode {
         self.near = nearWing
         self.far = farWing
         self.proceduralWings = procedural
-        startWingbeat()
+        startWingbeat(wingPhase: wingPhase)
     }
 
     required init?(coder: NSCoder) { nil }
 
     // MARK: - Animation
 
-    /// Drives the wing angle, the wingbeat bob and the body pitch from the manifest's
-    /// keyframes. One action for all three keeps them in phase; interpolating rather
-    /// than stepping is what removes the mechanical click at each key.
-    private func startWingbeat() {
+    /// Plays the wingbeat, the wingbeat bob and the body pitch for a given number of
+    /// seconds on the wing clock. Nil once the art sheet has frozen the rig.
+    private var beat: ((Double) -> Void)?
+
+    /// Sets everything that moves inside the toaster. Nothing in here runs as an
+    /// action: the scene calls this every frame, and what the toaster looks like is a
+    /// function of the two numbers passed in. That is what lets two displays each
+    /// build their own node for one toaster and show the same thing.
+    ///
+    /// - Parameters:
+    ///   - wingTime: seconds on the wing clock, which the scene keeps on its own
+    ///     refresh grid.
+    ///   - drift: the slow bob, separate from and much longer than the wingbeat.
+    func advance(wingTime: Double, drift: CGFloat) {
+        beat?(wingTime)
+        driftNode.position.y = drift
+    }
+
+    /// Builds `beat` from the manifest. One closure for wing angle, bob and pitch keeps
+    /// the three in phase; interpolating rather than stepping is what removes the
+    /// mechanical click at each key.
+    private func startWingbeat(wingPhase: Double) {
+        /// A second and third number out of the one phase, for the image-wing paths
+        /// that vary their rate. Deterministic, so every display agrees.
+        func unit(_ k: Double) -> Double { let x = wingPhase * k; return x - floor(x) }
+
         // Generated wings run their own stroke shape; they only need the clock.
         if !proceduralWings.isEmpty, near == nil, far == nil {
             // Exactly the manifest's cycle, with no rate jitter. The atlas bakes one frame
             // per display refresh for this period (`WingAtlas.frameCount(for:)`), and
             // stretching an individual toaster's cycle by ±8% pulls its frame grid off the
             // refresh grid — which is precisely the judder that grid was aligned to remove.
-            // A flock still avoids beating in unison, on the random phase offset below;
+            // A flock still avoids beating in unison, on the phase offset below;
             // varying the rate as well is not worth reintroducing the stutter for.
             let cycle = (design.flap?.cycleMs ?? 850) / 1000
             // A whole number of atlas frames, so every toaster's clock lands on frame
             // centres rather than somewhere random between two — a toaster whose offset
             // happened to fall near a boundary flickered between neighbouring frames.
             let frames = max(1, proceduralWings.map(\.frameCount).max() ?? 1)
-            let offset = Double(Int.random(in: 0..<frames)) / Double(frames)
-            // One action that outlives the toaster, not one per beat repeated. A repeated
-            // action restarts its clock each cycle and whatever it overshot by is dropped,
-            // so the beat slips against the refresh grid a little every cycle and the
-            // slip shows up as a held or skipped frame at the wrap.
-            let lifetime: TimeInterval = 24 * 60 * 60
-            let tick = SKAction.customAction(withDuration: lifetime) { [weak self] _, elapsed in
+            let offset = Double(Int(wingPhase * Double(frames)) % frames) / Double(frames)
+            // The clock never restarts: a beat that restarted each cycle dropped whatever
+            // it overshot by, slipped against the refresh grid a little every cycle, and
+            // showed the slip as a held or skipped frame at the wrap.
+            beat = { [weak self] seconds in
                 guard let self else { return }
-                let f = offset + Double(elapsed) / cycle
+                let f = offset + seconds / cycle
                 for wing in self.proceduralWings { wing.update(cycleFraction: f) }
                 if let flap = self.design.flap {
                     // The body is lowest mid-downstroke and highest mid-recovery: lift
@@ -189,19 +201,16 @@ final class Toaster: SKNode {
                                                     y: self.contentHome.y - (flap.bobPx ?? 0) * wave)
                 }
             }
-            run(.repeatForever(tick), withKey: "wingbeat")
             return
         }
         guard let near, let far else { return }
-        // Start somewhere random in the cycle, so a flock never beats in unison.
-        let offset = Double.random(in: 0...1)
-        let jitter = Double.random(in: 0.92...1.08)
+        let jitter = 0.92 + 0.16 * unit(7.31)
 
         if let flap = design.flap {
             let duration = flap.cycleMs / 1000 * jitter
-            let beat = SKAction.customAction(withDuration: duration) { [weak self] _, elapsed in
+            beat = { [weak self] seconds in
                 guard let self else { return }
-                let phase = offset + Double(elapsed) / duration
+                let phase = wingPhase + seconds / duration
                 near.applyContinuous(phase: phase, flap: flap)
                 far.applyContinuous(phase: phase, flap: flap)
                 for wing in self.proceduralWings { wing.update(cycleFraction: phase) }
@@ -212,18 +221,16 @@ final class Toaster: SKNode {
                 self.content.position = CGPoint(x: self.contentHome.x,
                                                 y: self.contentHome.y - bob * wave)
             }
-            run(.repeatForever(beat), withKey: "wingbeat")
             return
         }
 
         guard let track = design.animation else { return }
         let duration = track.durationMs / 1000 * jitter
         // A few milliseconds of lag on the far wing takes the mechanical symmetry off.
-        let lag = Double.random(in: 0.015...0.025) / duration
-        let beat = SKAction.customAction(withDuration: duration) {
-            [weak self] _, elapsed in
+        let lag = (0.015 + 0.01 * unit(3.17)) / duration
+        beat = { [weak self] seconds in
             guard let self else { return }
-            let phase = offset + Double(elapsed) / duration
+            let phase = wingPhase + seconds / duration
 
             near.apply(phase: phase, fallback: track.wingAnglesDeg)
             far.apply(phase: phase - lag, fallback: track.wingAnglesDeg)
@@ -232,34 +239,6 @@ final class Toaster: SKNode {
                                             y: self.contentHome.y
                                                - sampleCyclic(track.bobPx, at: phase))
         }
-        run(.repeatForever(beat), withKey: "wingbeat")
-    }
-
-    /// A slow drift, separate from and much longer than the wingbeat.
-    func startBobbing(amplitude: CGFloat, period: TimeInterval) {
-        let up = SKAction.moveBy(x: 0, y: amplitude, duration: period / 2)
-        let down = SKAction.moveBy(x: 0, y: -amplitude, duration: period / 2)
-        up.timingMode = .easeInEaseOut
-        down.timingMode = .easeInEaseOut
-        driftNode.run(.sequence([
-            .wait(forDuration: .random(in: 0...period)),
-            .repeatForever(.sequence([up, down])),
-        ]))
-    }
-
-    func startEjectingToast() {
-        let eject = SKAction.run { [weak self] in self?.ejectToast() }
-        run(.repeatForever(.sequence([
-            .wait(forDuration: 6, withRange: 4),   // every 4-8s
-            eject,
-        ])), withKey: "eject")
-    }
-
-    private func ejectToast() {
-        guard let scene else { return }
-        var slot = slotInCanvas
-        slot.x += .random(in: -60...60)
-        onEject?(scene.convert(slot, from: content))
     }
 }
 
@@ -267,7 +246,7 @@ extension Toaster {
     /// Freezes the rig at a given point in the wingbeat. Used only by the art sheet:
     /// judging wing placement against a random live frame is hopeless.
     func poseForArtSheet(phase: Double) {
-        removeAction(forKey: "wingbeat")
+        beat = nil
         // Generated wings build their geometry in `update`, so freezing the actions
         // without posing them leaves empty paths and no wings at all.
         for wing in proceduralWings { wing.update(cycleFraction: phase) }

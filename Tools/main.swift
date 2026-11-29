@@ -9,6 +9,9 @@ import SpriteKit
 //   ./preview.sh                          -> interactive window
 //   ./preview.sh --snapshot out.png       -> render, capture a PNG, exit
 //   ./preview.sh --artsheet out.png       -> the static line-up, to a PNG
+//   ./preview.sh --from top-left          -> fly in from another corner
+//   ./preview.sh --span 2                 -> two windows onto one shared sky
+//   ./preview.sh --span 2 --snapshot out.png -> ...captured side by side
 //
 // Capture modes never build a window: they go through `renderOffscreen`, which uses
 // SKRenderer and needs no Screen Recording permission and no window server. For the wing
@@ -27,6 +30,21 @@ let wantsArtSheet = CommandLine.arguments.contains("--artsheet")
 let artSheetPath = stringArgument("--artsheet")
 let designFilter = stringArgument("--design")
 let posePath = stringArgument("--wingposes")
+let span = max(1, Int(stringArgument("--span") ?? "") ?? 1)
+
+/// `--from top-left` and so on. Without it the saved setting applies.
+let direction: FlightDirection? = {
+    switch stringArgument("--from") {
+    case "top-right": return .fromTopRight
+    case "top-left": return .fromTopLeft
+    case "bottom-right": return .fromBottomRight
+    case "bottom-left": return .fromBottomLeft
+    case nil: return nil
+    case let other?:
+        FileHandle.standardError.write(Data("--from \(other): expected top-right, top-left, bottom-right or bottom-left\n".utf8))
+        exit(2)
+    }
+}()
 
 /// The five poses the review asks to be judged on, at the three sizes it names.
 /// Fractions are solved from the beat rather than guessed, so the labels stay honest
@@ -162,10 +180,56 @@ func buildArtSheet(size: CGSize) -> SKScene {
 /// every time, which a wall-clock wait never did.
 func renderOffscreen(scene: SKScene, size: CGSize, seconds: TimeInterval,
                      to path: String) -> Bool {
+    guard let image = renderImage(scene: scene, size: size, seconds: seconds,
+                                  start: CACurrentMediaTime()) else { return false }
+    return writePNG(image, to: path)
+}
+
+/// Several scenes drawing one `Sky`, captured as they would sit on adjacent displays.
+/// The strip between them is drawn loud on purpose: a flyer cut by it should line up
+/// across it, and that is the whole thing being checked.
+func renderSpan(count: Int, size: CGSize, seconds: TimeInterval, to path: String) -> Bool {
+    let gap: CGFloat = 12
+    let paneWidth = ((size.width - gap * CGFloat(count - 1)) / CGFloat(count)).rounded(.down)
+    let pane = CGSize(width: paneWidth, height: size.height)
+    var designs = ToasterDesign.discoverAll()
+    if let designFilter, !designFilter.isEmpty {
+        let narrowed = designs.filter { $0.name.lowercased().contains(designFilter.lowercased()) }
+        if !narrowed.isEmpty { designs = narrowed }
+    }
+    let sky = Sky(designs: designs,
+                  bounds: CGRect(x: 0, y: 0, width: paneWidth * CGFloat(count), height: size.height),
+                  maxToasters: 18 * count, direction: direction ?? Settings.direction)
+
+    guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+          let ctx = CGContext(data: nil, width: Int(size.width), height: Int(size.height),
+                              bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+    ctx.setFillColor(NSColor.magenta.cgColor)
+    ctx.fill(CGRect(origin: .zero, size: size))
+
+    // Every pane is stepped over the same stretch of clock. The sky only moves forward,
+    // so the later panes replay it rather than re-running it, and all of them finish on
+    // the same instant.
+    let start = CACurrentMediaTime()
+    for index in 0..<count {
+        let scene = SkyToastScene(size: pane, maxToasters: 18, starCount: 200, sky: sky)
+        scene.originOverride = CGPoint(x: paneWidth * CGFloat(index), y: 0)
+        guard let image = renderImage(scene: scene, size: pane, seconds: seconds,
+                                      start: start) else { return false }
+        ctx.draw(image, in: CGRect(x: (paneWidth + gap) * CGFloat(index), y: 0,
+                                   width: paneWidth, height: size.height))
+    }
+    guard let image = ctx.makeImage() else { return false }
+    return writePNG(image, to: path)
+}
+
+func renderImage(scene: SKScene, size: CGSize, seconds: TimeInterval,
+                 start: TimeInterval) -> CGImage? {
     guard let device = MTLCreateSystemDefaultDevice(),
           let queue = device.makeCommandQueue() else {
         FileHandle.standardError.write(Data("capture: no Metal device\n".utf8))
-        return false
+        return nil
     }
 
     let width = Int(size.width), height = Int(size.height)
@@ -185,7 +249,7 @@ func renderOffscreen(scene: SKScene, size: CGSize, seconds: TimeInterval,
         pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
     descriptor.usage = [.renderTarget, .shaderRead]
     descriptor.storageMode = .shared
-    guard let target = device.makeTexture(descriptor: descriptor) else { return false }
+    guard let target = device.makeTexture(descriptor: descriptor) else { return nil }
 
     let pass = MTLRenderPassDescriptor()
     pass.colorAttachments[0].texture = target
@@ -195,7 +259,6 @@ func renderOffscreen(scene: SKScene, size: CGSize, seconds: TimeInterval,
 
     // SpriteKit's clock is absolute, not relative: fed times starting at zero it treats
     // every frame as being in the distant past and renders nothing at all.
-    let start = CACurrentMediaTime()
     let step = 1.0 / 60
     var clock = 0.0
     while clock < seconds {
@@ -206,7 +269,7 @@ func renderOffscreen(scene: SKScene, size: CGSize, seconds: TimeInterval,
     // Rendered twice. SpriteKit uploads textures lazily on the first pass through a new
     // renderer, and that pass comes back empty.
     for pass_ in 0..<2 {
-        guard let buffer = queue.makeCommandBuffer() else { return false }
+        guard let buffer = queue.makeCommandBuffer() else { return nil }
         if pass_ == 1 { renderer.update(atTime: start + clock + step) }
         renderer.render(withViewport: CGRect(origin: .zero, size: size),
                         commandBuffer: buffer, renderPassDescriptor: pass)
@@ -230,9 +293,16 @@ func renderOffscreen(scene: SKScene, size: CGSize, seconds: TimeInterval,
           let image = CGImage(width: width, height: height, bitsPerComponent: 8,
                               bitsPerPixel: 32, bytesPerRow: bytesPerRow, space: space,
                               bitmapInfo: info, provider: provider, decode: nil,
-                              shouldInterpolate: false, intent: .defaultIntent),
-          let data = NSBitmapImageRep(cgImage: image)
-              .representation(using: .png, properties: [:]) else {
+                              shouldInterpolate: false, intent: .defaultIntent) else {
+        FileHandle.standardError.write(Data("capture: image build failed\n".utf8))
+        return nil
+    }
+    return image
+}
+
+func writePNG(_ image: CGImage, to path: String) -> Bool {
+    guard let data = NSBitmapImageRep(cgImage: image)
+        .representation(using: .png, properties: [:]) else {
         FileHandle.standardError.write(Data("capture: PNG encode failed\n".utf8))
         return false
     }
@@ -247,9 +317,14 @@ func renderOffscreen(scene: SKScene, size: CGSize, seconds: TimeInterval,
 }
 
 final class PreviewDelegate: NSObject, NSApplicationDelegate {
-    private var window: NSWindow?
-    private var skView: SKView?
-    private var scene: SKScene?
+    private var windows: [NSWindow] = []
+
+    private func makeScene(size: CGSize, sky: Sky? = nil) -> SKScene {
+        posePath != nil ? buildPoseSheet(size: size)
+            : wantsArtSheet ? buildArtSheet(size: size)
+            : SkyToastScene(size: size, maxToasters: 18, starCount: 200,
+                            designFilter: designFilter, sky: sky, direction: direction)
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let size = posePath != nil ? CGSize(width: 1480, height: 700)
@@ -259,38 +334,41 @@ final class PreviewDelegate: NSObject, NSApplicationDelegate {
         // Capture modes build no window at all. The scene renders through SKRenderer,
         // which needs neither a view nor a window server.
         if let path = snapshotPath ?? artSheetPath ?? posePath {
-            let scene: SKScene = posePath != nil ? buildPoseSheet(size: size)
-                : wantsArtSheet ? buildArtSheet(size: size)
-                : SkyToastScene(size: size, maxToasters: 18, starCount: 200,
-                                designFilter: designFilter)
+            if snapshotPath != nil, span > 1 {
+                exit(renderSpan(count: span, size: size, seconds: snapshotDelay, to: path) ? 0 : 1)
+            }
             let seconds = snapshotPath != nil ? snapshotDelay : 0.2
-            exit(renderOffscreen(scene: scene, size: size, seconds: seconds, to: path) ? 0 : 1)
+            exit(renderOffscreen(scene: makeScene(size: size), size: size,
+                                 seconds: seconds, to: path) ? 0 : 1)
         }
 
-        let window = NSWindow(contentRect: NSRect(origin: CGPoint(x: 80, y: 80), size: size),
-                              styleMask: [.titled, .closable, .resizable],
-                              backing: .buffered,
-                              defer: false)
-        window.title = "SkyToast preview"
+        // With --span, each window is a view onto the one sky the screensaver's displays
+        // share, placed by where the window sits on screen — so the windows behave like
+        // displays, and dragging one moves its view of the flock.
+        let spanning = span > 1 && posePath == nil && !wantsArtSheet
+        let sky: Sky? = spanning ? Sky.shared() : nil
+        if let direction, spanning { Sky.apply(direction: direction) }
+        let paneSize = spanning ? CGSize(width: 620, height: 520) : size
 
-        let skView = SKView(frame: NSRect(origin: .zero, size: size))
-        skView.autoresizingMask = [.width, .height]
-        skView.ignoresSiblingOrder = true
-        skView.showsFPS = snapshotPath == nil && !wantsArtSheet
-        skView.showsNodeCount = skView.showsFPS
-        window.contentView = skView
+        for index in 0..<(spanning ? span : 1) {
+            let origin = CGPoint(x: 80 + CGFloat(index) * (paneSize.width + 24), y: 160)
+            let window = NSWindow(contentRect: NSRect(origin: origin, size: paneSize),
+                                  styleMask: [.titled, .closable, .resizable],
+                                  backing: .buffered,
+                                  defer: false)
+            window.title = spanning ? "SkyToast preview \(index + 1)" : "SkyToast preview"
 
-        let scene: SKScene = posePath != nil ? buildPoseSheet(size: size)
-            : wantsArtSheet ? buildArtSheet(size: size)
-            : SkyToastScene(size: size, maxToasters: 18, starCount: 200,
-                            designFilter: designFilter)
-        skView.presentScene(scene)
+            let skView = SKView(frame: NSRect(origin: .zero, size: paneSize))
+            skView.autoresizingMask = [.width, .height]
+            skView.ignoresSiblingOrder = true
+            skView.showsFPS = !wantsArtSheet
+            skView.showsNodeCount = skView.showsFPS
+            window.contentView = skView
+            skView.presentScene(makeScene(size: paneSize, sky: sky))
 
-        window.makeKeyAndOrderFront(nil)
-        self.window = window
-        self.skView = skView
-        self.scene = scene
-
+            window.makeKeyAndOrderFront(nil)
+            windows.append(window)
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

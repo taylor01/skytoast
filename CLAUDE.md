@@ -24,6 +24,9 @@ to Foundation, AppKit, ScreenSaver and SpriteKit — no SPM, no Xcode project.
 ./preview.sh                      # run the scene in a plain window
 ./preview.sh --snapshot out.png   # simulate ~3s, write a PNG, exit
 ./preview.sh --artsheet out.png   # the static line-up, to a PNG
+./preview.sh --from top-left      # fly in from another corner
+./preview.sh --span 2             # two windows onto one shared sky, like two displays
+./preview.sh --span 2 --snapshot out.png   # ...captured side by side, seam marked
 ./wingsheet.sh out.png            # the wing artwork alone — no SpriteKit at all
 ./wingsheet.sh out.png --strip 24 # 24 consecutive frames of the beat, for judging motion
 ./wingframe.sh out.png            # the bare joint rig, as a wireframe
@@ -56,6 +59,28 @@ build without realising it.
 `SkyToastView` (`ScreenSaverView`) owns nothing but an `SKView` presenting a
 `SkyToastScene`. SpriteKit drives its own frame updates, so `animateOneFrame()` is
 intentionally empty — adding a timer alongside SpriteKit's loop would fight it.
+
+**The flock is a model, not a set of nodes** (`Sources/Sky.swift`). macOS makes one
+`SkyToastView` per display, all in one process, and SpriteKit cannot put a node in two
+scenes. So `Sky` holds the flock as plain `Flyer` values in AppKit's global screen
+space — points, y up, which is also how a scene is laid out — and each scene draws
+whichever flyers fall inside its own view, offset by where that view sits on screen. A
+toaster leaving one display arrives on the next because both scenes read the same
+`Flyer`. The non-preview views share `Sky.shared()`, whose bounds are the box round
+every display and are re-measured each second; a settings thumbnail, a capture and the
+plain preview window each get a private sky the size of their scene.
+
+That only works because **everything about a flyer is a pure function of the sky's
+clock**: position, drift bob, toast pop, wing phase. Nothing inside `Toaster` or
+`Toast` runs as an `SKAction` any more; `SkyToastScene.update` sets it all each frame.
+Reintroduce an action or a `random` inside a node and two displays will disagree about
+the half of a toaster each is showing. It also means a scene only builds nodes for
+flyers near its view and can build one late with no visible join.
+
+The direction of flight is the one user setting (`Settings.swift`): which corner the
+flock comes from, chosen in the Options sheet and stored in `ScreenSaverDefaults`. The
+sheet is built in code because there is no nib and nothing to compile one. Saving
+calls `Sky.apply(direction:)`, which restarts every live sky, thumbnail included.
 
 **The toaster body is an image asset. The wings, the toast and the stars are drawn
 in code.** The procedural ones are drawn once into a `CGContext`
@@ -183,11 +208,15 @@ Five things in there are load-bearing, and the first was got wrong twice:
   barely helped because it did not change that. `frameCount(for:)` instead derives the
   count as `period × 60`, landing exactly one frame per refresh, which is even and so
   reads as smooth. It holds at 120 Hz too — each frame simply shows for two refreshes.
-- **Frames are picked by rounding, from a clock that never restarts.**
-  `ProceduralWing.update` takes the *nearest* frame, and `Toaster.startWingbeat` runs
-  one day-long action with a phase offset snapped to a whole frame. Truncating put
-  every aligned toaster on a knife edge (6.999 → frame 6 again), and a per-beat
-  repeating action dropped its overshoot at each wrap.
+- **Frames are picked by rounding, from a clock that never restarts and sits on the
+  scene's own refresh grid.** `ProceduralWing.update` takes the *nearest* frame, with a
+  phase offset snapped to a whole frame. Truncating put every aligned toaster on a
+  knife edge (6.999 → frame 6 again), and a per-beat repeating action dropped its
+  overshoot at each wrap. The wing clock is deliberately *not* the flyer's age: a flyer
+  is born on some other display's frame time, so its age lands between frames here.
+  `SkyToastScene.update` runs the beat on its own frame clock, started from the age
+  rounded to a whole sixtieth — at most half a frame out from the neighbouring display,
+  which no one can see, where an unaligned clock flickers, which everyone can.
 - **Each frame is a half-frame exposure, not an instant** (`WingAtlas.shutter`). The
   bake averages up to sixteen sub-poses per frame, chosen from how far the wing travels
   while the shutter is open, so the fast crossing frames come out as a swept fan rather
@@ -288,22 +317,22 @@ in 0–1 and derives scale, speed, `zPosition` and atmospheric haze from it. Spe
 tracking size is what makes the field read as 3D — near toasters overtake far ones.
 Changing any of these independently of the others will flatten the effect.
 
-**Everything travels one shared diagonal** (`Flight`, ~19° below horizontal, moving
-right-to-left as the original did). `launch()` computes the exact distance to the
-downstream edge; `entryPoint()` picks a spawn on one of the two upstream edges,
-weighted by how much of the flow crosses each — an unweighted pick starves the top
-corner. Both derive their edges from the sign of `Flight.heading`, so flipping that
-one constant reverses the whole field, artwork mirroring included.
+**Everything travels one shared diagonal** (`FlightDirection`, ~19° off horizontal;
+right-to-left and sinking by default, as the original did). `Sky.entryPoint` picks a
+spawn on one of the two upstream edges, weighted by how much of the flow crosses each —
+an unweighted pick starves the upstream corner — and `Sky.hasLeft` retires a flyer past
+either downstream edge. Both derive their edges from the direction's two signs, and so
+does the artwork mirroring, so all four corners work from the one value.
 
 **Layered node structure** on both `Toaster` and `Toast`: an outer container the
-scene moves along the flight path, and inner nodes carrying the drift bob, the
+scene places on the flight path, and inner nodes carrying the drift bob, the
 wingbeat bob and the pitch (or, for toast, the ejection pop). The splits exist
 because several of those write vertical position, and two writers on one node fight;
 collapsing them will break the motion. `Toaster`'s doc comment maps the levels.
 
-The scene owns toast spawning, including slices ejected mid-flight — a `Toaster`
-reports a slot position through its `onEject` closure rather than building the toast
-itself, since the flight path lives in the scene.
+The sky owns toast spawning, including slices ejected mid-flight. The slot position is
+computed from the `Flyer` rather than asked of a node, because no one scene's node *is*
+the toaster.
 
 ## Deliberate departures from the spec
 
@@ -312,8 +341,10 @@ with the user. Do not "fix" them back toward the spec text.
 
 - Flight is diagonal and depth-driven, not level with independent random
   scale/speed.
-- Flight runs **right-to-left**, not left-to-right as the spec says. The spec was
-  wrong about the original on this point.
+- Flight runs **right-to-left** by default, not left-to-right as the spec says. The
+  spec was wrong about the original on this point.
+- There is a configure sheet, and the flock spans displays. The spec ruled out the
+  sheet and gave each display an independent scene; the user asked for both.
 - Toast flies the same diagonal as everything else rather than falling under
   gravity, and also spawns on its own, not only from toaster slots.
 - `Sources/Texture.swift` and `Tools/` are not in the spec's file list. `Tools/` is
@@ -365,5 +396,5 @@ Already handled, and worth preserving:
 
 ## Out of scope
 
-No sound, no configure sheet (`hasConfigureSheet` returns `false`), no Intel or
+No sound, no settings beyond the flight direction, no Intel or
 pre-Tahoe support, no notarised distribution, no networking or telemetry.

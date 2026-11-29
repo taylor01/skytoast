@@ -1,74 +1,64 @@
 import AppKit
 import SpriteKit
 
-/// The scene: a static starfield with toasters and toast crossing on a shallow
-/// downward diagonal.
+/// The scene: a static starfield, and a window onto a `Sky` of toasters and toast
+/// crossing on a shallow diagonal.
 ///
 /// Depth is the organising idea. Every flyer draws one `Depth` value and derives
 /// everything from it — size, speed, draw order, and how far the sky washes it out.
 /// Tying speed to size is what makes the field read as three-dimensional: near
 /// toasters overtake distant ones instead of the whole flock sliding at one rate.
 ///
-/// Each instance seeds itself from the system RNG, so two displays hosting two
-/// `SkyToastView`s get independent populations rather than mirrored motion.
+/// The scene owns no flock. The `Sky` does, and this draws whichever of its flyers
+/// fall inside the view. Given a sky of its own it is a self-contained scene the size
+/// of its view; given the shared one it is one display's part of a sky that spans
+/// them all, and a toaster flying off its edge carries on into the next display.
 final class SkyToastScene: SKScene {
     static let skyColor = NSColor.rgb(2, 2, 8)
 
-    /// Shared flight path: everything travels down and to the left, as the original
-    /// did. `heading` is the only thing to change to fly the other way — the spawn
-    /// edges, travel distance and artwork mirroring all follow from its sign.
-    private enum Flight {
-        static let descent: Double = 0.33     // ~19 degrees below horizontal
-        static let heading: CGFloat = -1      // -1 leftward, +1 rightward
-        static let dx = heading * CGFloat(cos(descent))
-        static let dy = CGFloat(-sin(descent))
-        /// The toaster is drawn leading with its lever end and trailing its wings
-        /// leftward, so leftward flight needs no mirroring at all.
-        static var facing: CGFloat { dx < 0 ? 1 : -1 }
-    }
-
-    /// 0 is the far distance, 1 is right up against the glass.
-    private struct Depth {
-        let value: CGFloat
-
-        /// Biased toward the far end — a volume of sky holds far more distant
-        /// objects than close ones, and an even spread looks strangely flat.
-        static func random() -> Depth {
-            Depth(value: CGFloat(pow(Double.random(in: 0...1), 1.4)))
-        }
-
-        var scale: CGFloat { 0.34 + 0.92 * value }
-        var speed: CGFloat { 42 + 130 * value }
-        var z: CGFloat { 10 + 80 * value }
-        var haze: CGFloat { 0.34 * (1 - value) }
-    }
-
-    private let maxToasters: Int
-    private let maxToast: Int
+    private let sky: Sky
+    private let ownsSky: Bool
     private let starCount: Int
 
-    /// Every toaster design found on disk. Spawns pick from these at random, so a new
-    /// body or wing set joins the flock as soon as its folder is dropped into Assets.
-    /// `designFilter` narrows that to one, for evaluating a design on its own.
-    private let designs: [ToasterDesign]
+    /// Where this scene's bottom-left corner sits in the sky. Normally read from the
+    /// view's place on screen; set by hand for offscreen rendering, which has no view.
+    var originOverride: CGPoint?
 
-    private var sky: SKSpriteNode?
+    private var backdrop: SKSpriteNode?
     private var stars: SKNode?
+    private let world = SKNode()
+    private var nodes: [Int: SKNode] = [:]
     private var isBuilt = false
 
-    init(size: CGSize, maxToasters: Int, starCount: Int, designFilter: String? = nil) {
-        let all = ToasterDesign.discoverAll()
-        if let designFilter, !designFilter.isEmpty {
-            let needle = designFilter.lowercased()
-            let picked = all.filter { $0.name.lowercased().contains(needle) }
-            designs = picked.isEmpty ? all : picked
-            if picked.isEmpty { NSLog("SkyToast: no design matches '%@', using all", designFilter) }
+    private var lastUpdate: TimeInterval?
+    private var epoch: TimeInterval = 0
+
+    /// - Parameter sky: the flock to draw. Nil builds a private one the size of the
+    ///   scene, which is what a preview thumbnail or a single capture wants.
+    init(size: CGSize, maxToasters: Int, starCount: Int, designFilter: String? = nil,
+         sky: Sky? = nil, direction: FlightDirection? = nil) {
+        if let sky {
+            self.sky = sky
+            ownsSky = false
         } else {
-            designs = all
+            // Every toaster design found on disk. Spawns pick from these at random, so
+            // a new body or wing set joins the flock as soon as its folder is dropped
+            // into Assets. `designFilter` narrows that, for judging one on its own.
+            var designs = ToasterDesign.discoverAll()
+            if let designFilter, !designFilter.isEmpty {
+                let needle = designFilter.lowercased()
+                let picked = designs.filter { $0.name.lowercased().contains(needle) }
+                if picked.isEmpty {
+                    NSLog("SkyToast: no design matches '%@', using all", designFilter)
+                } else {
+                    designs = picked
+                }
+            }
+            self.sky = Sky(designs: designs, bounds: CGRect(origin: .zero, size: size),
+                           maxToasters: maxToasters,
+                           direction: direction ?? Settings.direction)
+            ownsSky = true
         }
-        self.maxToasters = maxToasters
-        // The original's sky runs roughly two slices of toast per toaster.
-        self.maxToast = max(3, maxToasters * 2)
         self.starCount = starCount
         super.init(size: size)
         scaleMode = .resizeFill
@@ -82,19 +72,19 @@ final class SkyToastScene: SKScene {
         buildIfNeeded()
     }
 
-    /// Populate the sky. Separate from `didMove(to:)` because `SKRenderer` never calls
-    /// that — it renders a scene without a view — and the offscreen capture path in
-    /// `Tools/main.swift` would otherwise photograph an empty sky.
+    /// Separate from `didMove(to:)` because `SKRenderer` never calls that — it renders
+    /// a scene without a view — and the offscreen capture path in `Tools/main.swift`
+    /// would otherwise photograph an empty sky.
     func buildIfNeeded() {
         guard !isBuilt else { return }
         isBuilt = true
+        addChild(world)
         rebuildBackground()
-        prewarm()
-        startSpawning()
     }
 
     override func didChangeSize(_ oldSize: CGSize) {
         super.didChangeSize(oldSize)
+        if ownsSky { sky.resize(to: size) }
         guard isBuilt else { return }
         rebuildBackground()
     }
@@ -102,14 +92,14 @@ final class SkyToastScene: SKScene {
     // MARK: - Background
 
     /// An explicit sky node rather than relying solely on `backgroundColor`, so the
-    /// scene renders identically when captured offscreen via `SKView.texture(from:)`.
+    /// scene renders identically when captured offscreen.
     private func rebuildBackground() {
-        sky?.removeFromParent()
-        let sky = SKSpriteNode(color: SkyToastScene.skyColor, size: size)
-        sky.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        sky.zPosition = -1000
-        addChild(sky)
-        self.sky = sky
+        backdrop?.removeFromParent()
+        let backdrop = SKSpriteNode(color: SkyToastScene.skyColor, size: size)
+        backdrop.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        backdrop.zPosition = -1000
+        addChild(backdrop)
+        self.backdrop = backdrop
 
         stars?.removeAllActions()
         stars?.removeFromParent()
@@ -118,129 +108,80 @@ final class SkyToastScene: SKScene {
         self.stars = stars
     }
 
-    // MARK: - Spawning
+    // MARK: - Drawing the sky
 
-    private func startSpawning() {
-        removeAction(forKey: "spawnToasters")
-        // Diagonal flight gives shorter crossings than a straight run across the
-        // width, so this has to outpace the old left-to-right rate to keep the sky
-        // populated; the cap is what actually limits the flock.
-        run(.repeatForever(.sequence([
-            .run { [weak self] in self?.spawnToaster(entering: true) },
-            .wait(forDuration: 0.9, withRange: 0.7),
-        ])), withKey: "spawnToasters")
-
-        // Toast that drifts in on its own, not just what gets popped mid-flight.
-        removeAction(forKey: "spawnToast")
-        run(.repeatForever(.sequence([
-            .wait(forDuration: 0.7, withRange: 0.6),
-            .run { [weak self] in self?.spawnDriftingToast(entering: true) },
-        ])), withKey: "spawnToast")
+    /// This scene's bottom-left corner, in the sky's coordinates.
+    private var origin: CGPoint {
+        if ownsSky { return .zero }
+        if let originOverride { return originOverride }
+        guard let view, let window = view.window else { return .zero }
+        return window.convertToScreen(view.convert(view.bounds, to: nil)).origin
     }
 
-    /// Seed the sky mid-flight so the first frame — and the System Settings
-    /// thumbnail, which only lives for a moment — is never empty.
-    private func prewarm() {
-        for _ in 0..<max(3, (maxToasters * 3) / 4) {
-            spawnToaster(entering: false)
-        }
-        for _ in 0..<max(2, maxToast / 2) {
-            spawnDriftingToast(entering: false)
-        }
-    }
+    override func update(_ currentTime: TimeInterval) {
+        guard isBuilt else { return }
+        let time = sky.advance(to: currentTime)
 
-    private func liveCount<T: SKNode>(of type: T.Type) -> Int {
-        children.reduce(0) { $0 + ($1 is T ? 1 : 0) }
-    }
+        // The wingbeat is played from a baked atlas with one frame per refresh, and
+        // only looks smooth if each toaster's clock lands on frame centres. A flyer's
+        // age does not: it was born on some other display's frame, or between two. So
+        // the beat runs on this scene's own frame clock, started from the flyer's age
+        // rounded to a whole frame — at most half a frame out from the next display.
+        if lastUpdate == nil || currentTime - lastUpdate! > 0.5 { epoch = currentTime }
+        lastUpdate = currentTime
+        let local = currentTime - epoch
 
-    private func spawnToaster(entering: Bool) {
-        guard liveCount(of: Toaster.self) < maxToasters,
-              let design = designs.randomElement() else { return }
+        let origin = self.origin
+        world.position = CGPoint(x: -origin.x, y: -origin.y)
+        let visible = CGRect(origin: origin, size: size)
 
-        let depth = Depth.random()
-        guard let toaster = Toaster(design: design, scaleFactor: depth.scale,
-                                    haze: depth.haze, facing: Flight.facing) else { return }
+        var seen = Set<Int>()
+        for flyer in sky.flyers {
+            let point = flyer.position(at: time)
+            // Only what could show here gets a node. Three displays do not each need
+            // the whole flock, and because a flyer's state is all a function of time, a
+            // node built late is indistinguishable from one built at the start.
+            let reach = flyer.radius + 80
+            guard visible.insetBy(dx: -reach, dy: -reach).contains(point) else { continue }
+            guard let node = nodes[flyer.id] ?? makeNode(for: flyer) else { continue }
+            seen.insert(flyer.id)
+            node.position = point
 
-        // Clear the edge by the whole rig, wings included, not just the body.
-        let radius = design.canvas.width * Toaster.canvasToPoints * depth.scale * 0.5
-        let start = entering ? entryPoint(radius: radius) : interiorPoint()
-
-        toaster.position = start
-        toaster.zPosition = depth.z
-        addChild(toaster)
-
-        launch(toaster, from: start, radius: radius, speed: depth.speed)
-        // Near toasters bob a little more, matching their apparent size.
-        toaster.startBobbing(amplitude: 3 + 7 * depth.value, period: .random(in: 2.4...4.2))
-
-        if Double.random(in: 0...1) < 0.3 {   // ~30% carry toast
-            toaster.onEject = { [weak self] point in
-                self?.spawnToast(at: point, depth: depth, ejected: true)
+            if let toaster = node as? Toaster {
+                let base = (time - flyer.birth) - local
+                toaster.advance(wingTime: local + (base * 60).rounded() / 60,
+                                drift: flyer.drift(at: time))
+            } else if let toast = node as? Toast {
+                toast.lift = flyer.popOffset(at: time)
             }
-            toaster.startEjectingToast()
+        }
+
+        for (id, node) in nodes where !seen.contains(id) {
+            node.removeFromParent()
+            nodes[id] = nil
         }
     }
 
-    private func spawnDriftingToast(entering: Bool) {
-        let depth = Depth.random()
-        let radius = Toast.artSize.width * depth.scale
-        let point = entering ? entryPoint(radius: radius) : interiorPoint()
-        spawnToast(at: point, depth: depth, ejected: false)
-    }
-
-    private func spawnToast(at point: CGPoint, depth: Depth, ejected: Bool) {
-        guard liveCount(of: Toast.self) < maxToast else { return }
-
-        let toast = Toast(scaleFactor: depth.scale * 0.85, haze: depth.haze)
-        toast.position = point
-        toast.zPosition = depth.z - 0.5
-        addChild(toast)
-
-        // A slice is lighter than the machine that threw it, so it trails behind.
-        launch(toast, from: point,
-               radius: Toast.artSize.width * depth.scale,
-               speed: depth.speed * 0.72)
-        toast.startDrifting(pop: ejected ? 14 + 22 * depth.value : 0)
-    }
-
-    // MARK: - Flight path
-
-    /// Sends a node down the shared diagonal until it is clear of the scene, then
-    /// removes it.
-    private func launch(_ node: SKNode, from start: CGPoint, radius: CGFloat, speed: CGFloat) {
-        let margin = radius + 24
-        let toSideEdge = Flight.dx > 0
-            ? (size.width + margin - start.x) / Flight.dx
-            : (start.x + margin) / -Flight.dx
-        let toBottomEdge = (start.y + margin) / -Flight.dy
-        let distance = max(1, min(toSideEdge, toBottomEdge))
-
-        node.run(.sequence([
-            .move(by: CGVector(dx: Flight.dx * distance, dy: Flight.dy * distance),
-                  duration: TimeInterval(distance / speed)),
-            .removeFromParent(),
-        ]))
-    }
-
-    /// A point on one of the two upstream edges, weighted by how much of the flow
-    /// actually crosses each — otherwise a diagonal field starves the top corner.
-    private func entryPoint(radius: CGFloat) -> CGPoint {
-        let margin = radius + 24
-        let throughSide = (size.height + margin) * abs(Flight.dx)
-        let throughTop = (size.width + margin) * abs(Flight.dy)
-
-        if CGFloat.random(in: 0...(throughSide + throughTop)) < throughSide {
-            // Everything sinks, so there is no point starting below the frame.
-            return CGPoint(x: Flight.dx > 0 ? -margin : size.width + margin,
-                           y: .random(in: 0...(size.height + margin)))
+    private func makeNode(for flyer: Flyer) -> SKNode? {
+        let node: SKNode
+        switch flyer.kind {
+        case .toaster(let index):
+            guard sky.designs.indices.contains(index),
+                  let toaster = Toaster(design: sky.designs[index],
+                                        scaleFactor: flyer.depth.scale,
+                                        haze: flyer.depth.haze,
+                                        facing: sky.direction.facing,
+                                        wingPhase: flyer.wingPhase) else { return nil }
+            toaster.zPosition = flyer.depth.z
+            node = toaster
+        case .toast(let burnt):
+            let toast = Toast(scaleFactor: flyer.depth.scale * 0.85,
+                              haze: flyer.depth.haze, burnt: burnt)
+            toast.zPosition = flyer.depth.z - 0.5
+            node = toast
         }
-        let alongTop: ClosedRange<CGFloat> = Flight.dx > 0
-            ? -margin...size.width
-            : 0...(size.width + margin)
-        return CGPoint(x: .random(in: alongTop), y: size.height + margin)
-    }
-
-    private func interiorPoint() -> CGPoint {
-        CGPoint(x: .random(in: 0...size.width), y: .random(in: 0...size.height))
+        nodes[flyer.id] = node
+        world.addChild(node)
+        return node
     }
 }

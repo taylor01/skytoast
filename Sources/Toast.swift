@@ -8,8 +8,8 @@ import SpriteKit
 /// deliberately do **not** spin: they all hold the same isometric orientation, and
 /// rotating one in the plane of the screen reads as a glitch rather than a tumble.
 ///
-/// The node is a container the scene moves along the flight path; the slab inside
-/// handles the ejection pop, so no two `moveBy` actions fight over one `position`.
+/// The node is a container the scene places on the flight path; the slab inside
+/// carries the ejection pop, so the two never write the same `position`.
 final class Toast: SKNode {
     static let golden = makeToastSprite(burnt: false)
     static let burnt = makeToastSprite(burnt: true)
@@ -18,9 +18,10 @@ final class Toast: SKNode {
 
     private let slab: SKSpriteNode
 
-    init(scaleFactor: CGFloat, haze: CGFloat) {
-        // Every so often one comes out of the toaster forgotten.
-        slab = (Double.random(in: 0...1) < 0.16 ? Toast.burnt : Toast.golden).makeNode()
+    /// - Parameter burnt: every so often one comes out of the toaster forgotten. The
+    ///   `Sky` decides which, so every display draws the same slice.
+    init(scaleFactor: CGFloat, haze: CGFloat, burnt: Bool = false) {
+        slab = (burnt ? Toast.burnt : Toast.golden).makeNode()
         super.init()
         setScale(scaleFactor)
         slab.color = .black
@@ -30,15 +31,11 @@ final class Toast: SKNode {
 
     required init?(coder: NSCoder) { nil }
 
-    /// - Parameter pop: upward kick given to toast that was just launched out of a
-    ///   slot; zero for slices that were already drifting when we met them.
-    func startDrifting(pop: CGFloat) {
-        guard pop > 0 else { return }
-        let up = SKAction.moveBy(x: 0, y: pop, duration: 0.45)
-        up.timingMode = .easeOut
-        let settle = SKAction.moveBy(x: 0, y: -pop * 0.8, duration: 1.8)
-        settle.timingMode = .easeInEaseOut
-        slab.run(.sequence([up, settle]))
+    /// How far the slab has popped above its flight path: the upward kick given to
+    /// toast that was just launched out of a slot. Set by the scene every frame.
+    var lift: CGFloat {
+        get { slab.position.y }
+        set { slab.position.y = newValue }
     }
 }
 

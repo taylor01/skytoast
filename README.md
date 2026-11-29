@@ -32,6 +32,11 @@ it to `~/Library/Screen Savers/`, and restarts the screensaver host processes. T
 1. Open **System Settings → Wallpaper** and click **Screen Saver…**
 2. Scroll to the **Other** group at the bottom and pick **SkyToast**.
 
+**More than one display.** The flock crosses your displays as one sky, following how
+they are arranged in System Settings → Displays: a toaster that flies off the edge of
+one carries on into the next. Click **Options…** beside the screen saver to choose
+which corner the toasters fly in from — top right is the classic.
+
 Because the bundle is built and signed on your own machine there is no Gatekeeper
 prompt. There is no prebuilt download; it is not notarised.
 
@@ -55,6 +60,8 @@ rm -rf ~/Library/Screen\ Savers/SkyToast.saver
 ./preview.sh                          # run the scene in a normal window
 ./preview.sh --snapshot out.png       # simulate a few seconds, write a PNG, exit
 ./preview.sh --artsheet out.png       # whole toasters, large, on black
+./preview.sh --from top-left          # fly in from another corner
+./preview.sh --span 2                 # two windows onto one sky, like two displays
 ./wingsheet.sh out.png                # the wing artwork at eight points in the beat
 ./wingsheet.sh out.png --strip 24     # 24 consecutive frames, for judging motion
 ./wingsheet.sh out.png --zoom .38,.44,.76,.82   # four chosen poses, enlarged
@@ -86,7 +93,9 @@ is the original requirements document.
 | Path | |
 | --- | --- |
 | `Sources/SkyToastView.swift` | `ScreenSaverView` subclass; bounds handling and lifecycle |
-| `Sources/SkyToastScene.swift` | `SKScene`; depth model, flight path, spawning |
+| `Sources/SkyToastScene.swift` | `SKScene`; draws the part of the sky that falls in its view |
+| `Sources/Sky.swift` | the flock itself: depth model, flight path, spawning, shared by every display |
+| `Sources/Settings.swift` | the flight-direction setting and its Options sheet |
 | `Sources/Toaster.swift` | the toaster: body, wings, the beat's clock, bob and pitch |
 | `Sources/WingSkeleton.swift` | the wingbeat and the 3D joint chain — where the wing *is* |
 | `Sources/WingSkin.swift` | Core Graphics artwork over the rig — how it is *painted* |
