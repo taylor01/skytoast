@@ -72,8 +72,8 @@ final class SkyToastView: ScreenSaverView {
         super.animateOneFrame()
     }
 
-    override var hasConfigureSheet: Bool { false }
-    override var configureSheet: NSWindow? { nil }
+    override var hasConfigureSheet: Bool { true }
+    override var configureSheet: NSWindow? { ConfigureSheet.shared.prepare() }
 
     // MARK: - Scene
 
@@ -87,9 +87,12 @@ final class SkyToastView: ScreenSaverView {
         skView.preferredFramesPerSecond = 60
         addSubview(skView)
 
+        // Every display draws from one sky, so the flock crosses from one to the next.
+        // The settings thumbnail is not a display and keeps a small sky of its own.
         let scene = SkyToastScene(size: bounds.size,
                                   maxToasters: maxToasters,
-                                  starCount: starCount)
+                                  starCount: starCount,
+                                  sky: isPreview ? nil : Sky.shared())
         skView.presentScene(scene)
 
         self.skView = skView
