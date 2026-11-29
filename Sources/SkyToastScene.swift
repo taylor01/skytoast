@@ -16,6 +16,10 @@ import SpriteKit
 final class SkyToastScene: SKScene {
     static let skyColor = NSColor.rgb(2, 2, 8)
 
+    /// Room in the draw order for one flyer. Must exceed the deepest layer inside a
+    /// `Toaster`, which is the near wing at 30 plus a few for a posed wing's shapes.
+    private static let band: CGFloat = 100
+
     private let sky: Sky
     private let ownsSky: Bool
     private let starCount: Int
@@ -135,8 +139,20 @@ final class SkyToastScene: SKScene {
         world.position = CGPoint(x: -origin.x, y: -origin.y)
         let visible = CGRect(origin: origin, size: size)
 
+        // Draw order is the flyer's rank by depth, in bands far wider than a toaster is
+        // deep. A toaster is a stack of layers — far wing, body, near wing — and
+        // SpriteKit adds a child's z to its parent's, so that stack takes up a range.
+        // With z read straight off the depth, a slice of toast a shade nearer than a
+        // toaster landed inside the range: in front of the body, behind the near wing.
+        let ranked = sky.flyers.sorted { a, b in
+            if a.depth.value != b.depth.value { return a.depth.value < b.depth.value }
+            // A slice just thrown shares its toaster's depth, and comes out behind it.
+            if a.isToast != b.isToast { return a.isToast }
+            return a.id < b.id
+        }
+
         var seen = Set<Int>()
-        for flyer in sky.flyers {
+        for (rank, flyer) in ranked.enumerated() {
             let point = flyer.position(at: time)
             // Only what could show here gets a node. Three displays do not each need
             // the whole flock, and because a flyer's state is all a function of time, a
@@ -146,13 +162,15 @@ final class SkyToastScene: SKScene {
             guard let node = nodes[flyer.id] ?? makeNode(for: flyer) else { continue }
             seen.insert(flyer.id)
             node.position = point
+            node.zPosition = CGFloat(rank + 1) * SkyToastScene.band
 
             if let toaster = node as? Toaster {
                 let base = (time - flyer.birth) - local
                 toaster.advance(wingTime: local + (base * 60).rounded() / 60,
                                 drift: flyer.drift(at: time))
             } else if let toast = node as? Toast {
-                toast.lift = flyer.popOffset(at: time)
+                toast.lift = flyer.popOffset(at: time) + flyer.tumbleLift(at: time)
+                toast.tumble = flyer.tumbleAngle(at: time)
             }
         }
 
@@ -172,12 +190,10 @@ final class SkyToastScene: SKScene {
                                         haze: flyer.depth.haze,
                                         facing: sky.direction.facing,
                                         wingPhase: flyer.wingPhase) else { return nil }
-            toaster.zPosition = flyer.depth.z
             node = toaster
         case .toast(let burnt):
             let toast = Toast(scaleFactor: flyer.depth.scale * 0.85,
                               haze: flyer.depth.haze, burnt: burnt)
-            toast.zPosition = flyer.depth.z - 0.5
             node = toast
         }
         nodes[flyer.id] = node

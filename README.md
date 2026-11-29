@@ -62,6 +62,7 @@ rm -rf ~/Library/Screen\ Savers/SkyToast.saver
 ./preview.sh --artsheet out.png       # whole toasters, large, on black
 ./preview.sh --from top-left          # fly in from another corner
 ./preview.sh --span 2                 # two windows onto one sky, like two displays
+./preview.sh --tumble 1               # make the rare toast somersault happen every second
 ./wingsheet.sh out.png                # the wing artwork at eight points in the beat
 ./wingsheet.sh out.png --strip 24     # 24 consecutive frames, for judging motion
 ./wingsheet.sh out.png --zoom .38,.44,.76,.82   # four chosen poses, enlarged
