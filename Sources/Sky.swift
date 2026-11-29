@@ -48,7 +48,6 @@ struct Depth {
 
     var scale: CGFloat { 0.34 + 0.92 * value }
     var speed: CGFloat { 42 + 130 * value }
-    var z: CGFloat { 10 + 80 * value }
     var haze: CGFloat { 0.34 * (1 - value) }
 }
 
@@ -103,6 +102,11 @@ struct Flyer {
     func tumbleLift(at time: TimeInterval) -> CGFloat {
         guard let u = tumbleProgress(at: time) else { return 0 }
         return 12 * sin(.pi * u)
+    }
+
+    var isToast: Bool {
+        if case .toast = kind { return true }
+        return false
     }
 
     func position(at time: TimeInterval) -> CGPoint {

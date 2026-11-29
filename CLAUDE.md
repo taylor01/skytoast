@@ -318,7 +318,10 @@ with `*=` rather than `setScale`, which would overwrite the mirror and make ever
 toaster look identically oriented.
 
 **Depth is the organising idea of the scene.** Every flyer draws one `Depth` value
-in 0–1 and derives scale, speed, `zPosition` and atmospheric haze from it. Speed
+in 0–1 and derives scale, speed, draw order and atmospheric haze from it. Draw order
+is the flyer's *rank* by depth times a wide band, not the depth itself: a toaster is a
+stack of layers whose z values add to its own, so a z read straight off the depth let
+a slice of toast a shade nearer slip between a toaster's body and its near wing. Speed
 tracking size is what makes the field read as 3D — near toasters overtake far ones.
 Changing any of these independently of the others will flatten the effect.
 
